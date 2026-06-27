@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>受訓學員隨機抽問系統</title>
+
+  <style>
+    body {
+      font-family: "Microsoft JhengHei", Arial, sans-serif;
+      background: linear-gradient(135deg, #eef2ff, #f8fafc);
+      text-align: center;
+      padding: 40px;
+    }
+
+    h1 {
+      color: #1f2937;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      color: #666;
+      margin-bottom: 30px;
+      font-size: 18px;
+    }
+
+    .card {
+      background: white;
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 35px;
+      border-radius: 22px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+      transition: 0.3s;
+    }
+
+    .card.rolling {
+      box-shadow: 0 0 35px rgba(37, 99, 235, 0.45);
+      transform: scale(1.02);
+    }
+
+    .status {
+      font-size: 22px;
+      color: #2563eb;
+      font-weight: bold;
+      height: 35px;
+      margin-bottom: 10px;
+    }
+
+    .number {
+      font-size: 88px;
+      font-weight: bold;
+      color: #2563eb;
+      margin: 20px 0;
+      transition: 0.15s;
+    }
+
+    .number.jump {
+      animation: jump 0.25s ease;
+    }
+
+    @keyframes jump {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.28); }
+      100% { transform: scale(1); }
+    }
+
+    .info {
+      font-size: 34px;
+      font-weight: bold;
+      margin: 12px 0;
+      color: #111827;
+    }
+
+    .detail {
+      font-size: 22px;
+      color: #374151;
+      margin: 8px 0;
+    }
+
+    button {
+      font-size: 22px;
+      padding: 14px 32px;
+      margin: 14px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      color: white;
+      background: #2563eb;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+      transform: translateY(-2px);
+    }
+
+    button:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .reset {
+      background: #6b7280;
+    }
+
+    .reset:hover {
+      background: #4b5563;
+    }
+
+    .count {
+      margin-top: 20px;
+      color: #555;
+      font-size: 18px;
+    }
+
+    .winner {
+      animation: winnerPop 0.6s ease;
+    }
+
+    @keyframes winnerPop {
+      0% { transform: scale(0.8); opacity: 0.3; }
+      60% { transform: scale(1.15); opacity: 1; }
+      100% { transform: scale(1); }
+    }
+
+    .history {
+      margin-top: 30px;
+      text-align: left;
+      max-width: 700px;
+      margin-left: auto;
+      margin-right: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    .history h2 {
+      font-size: 22px;
+      color: #1f2937;
+      margin-bottom: 10px;
+    }
+
+    .history ul {
+      line-height: 1.9;
+      font-size: 17px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>受訓學員隨機抽問系統</h1>
+  <div class="subtitle">點選按鈕後，系統會隨機抽出一位學員回答問題</div>
+
+  <div id="card" class="card">
+    <div id="status" class="status">準備抽問</div>
+
+    <div id="number" class="number">?</div>
+    <div id="name" class="info">尚未抽取</div>
+    <div id="department" class="detail">部門單位：</div>
+    <div id="title" class="detail">職稱：</div>
+
+    <button id="drawBtn" onclick="drawStudent()">開始隨機抽問</button>
+    <button class="reset" onclick="resetDraw()">重新開始</button>
+
+    <div id="count" class="count">共 50 位，已抽 0 位，剩餘 50 位</div>
+  </div>
+
+  <div class="history">
+    <h2>已抽名單</h2>
+    <ul id="historyList"></ul>
+  </div>
+
+  <script>
+    const students = [
+      {no: 1, department: "營運支援處", name: "朱增瓶", title: "處長"},
+      {no: 2, department: "營運支援處", name: "吳文斌", title: "副處長"},
+      {no: 3, department: "營運支援處", name: "胡中興", title: "專案經理"},
+      {no: 4, department: "營運支援處", name: "許益霖", title: "代理專案副理"},
+      {no: 5, department: "北一區", name: "莊文德", title: "區經理"},
+      {no: 6, department: "北一區", name: "翁易聖", title: "代理專案經理"},
+      {no: 7, department: "北一區", name: "林雅慧", title: "專員"},
+      {no: 8, department: "北二區", name: "林坤茂", title: "區經理"},
+      {no: 9, department: "北二區", name: "何憶茹", title: "代理專案經理"},
+      {no: 10, department: "新莊營業所", name: "謝誼毅", title: "經理"},
+      {no: 11, department: "北三區", name: "范建毅", title: "區經理"},
+      {no: 12, department: "北三區", name: "葉哲宏", title: "代理專員"},
+      {no: 13, department: "桃園營業所", name: "吳韶康", title: "代理經理"},
+      {no: 14, department: "北四區", name: "吳明奇", title: "區經理"},
+      {no: 15, department: "北四區", name: "潘玉祥", title: "專案副理"},
+      {no: 16, department: "竹北前進站", name: "胡本立", title: "專員"},
+      {no: 17, department: "中運區", name: "張榮華", title: "區經理"},
+      {no: 18, department: "中運區", name: "林樹榮", title: "專案副理"},
+      {no: 19, department: "豐原營業所", name: "陳泓銘", title: "代理經理"},
+      {no: 20, department: "南一區", name: "簡宏名", title: "代理區經理"},
+      {no: 21, department: "南一區", name: "林勇廷", title: "專案副理"},
+      {no: 22, department: "安平營業所", name: "温偉翔", title: "經理"},
+      {no: 23, department: "南二區", name: "李育德", title: "區經理"},
+      {no: 24, department: "南二區", name: "柯朝原", title: "專案副理"},
+      {no: 25, department: "仁武營業所", name: "朱佩能", title: "經理"},
+      {no: 26, department: "轉運處", name: "邱錦文", title: "副處長"},
+      {no: 27, department: "轉運處", name: "邱采𤧟", title: "代理專案經理"},
+      {no: 28, department: "業務處", name: "江錦華", title: "處長"},
+      {no: 29, department: "業務處", name: "曾文谷", title: "副處長"},
+      {no: 30, department: "業務部", name: "林易德", title: "經理"},
+      {no: 31, department: "業務部", name: "陳茂榮", title: "代理專案經理"},
+      {no: 32, department: "家電物流處", name: "林玠穗", title: "副處長"},
+      {no: 33, department: "重電物流區", name: "李一郎", title: "區經理"},
+      {no: 34, department: "生活物流區", name: "吳青峰", title: "區經理"},
+      {no: 35, department: "大園物流中心", name: "余尚恩", title: "代理經理"},
+      {no: 36, department: "家電北區", name: "陳再添", title: "區經理"},
+      {no: 37, department: "觀音物流中心", name: "謝益生", title: "經理"},
+      {no: 38, department: "家電南區", name: "周炳宏", title: "區經理"},
+      {no: 39, department: "台南物流中心", name: "蔡銘倫", title: "倉管主任"},
+      {no: 40, department: "總經理室", name: "任欽傑", title: "特別助理"},
+      {no: 41, department: "人力資源部", name: "張寶文", title: "經理"},
+      {no: 42, department: "人力資源部", name: "葉佳志", title: "代理專案經理"},
+      {no: 43, department: "總經理室", name: "陳致良", title: "專案經理"},
+      {no: 44, department: "資訊部", name: "林家弘", title: "經理"},
+      {no: 45, department: "應用系統課", name: "林怡芳", title: "代理課長"},
+      {no: 46, department: "應用系統課", name: "魏君皓", title: "專員"},
+      {no: 47, department: "物流營運支援部", name: "陳麒文", title: "專案副理"},
+      {no: 48, department: "物流營運支援部", name: "曾婉婷", title: "專員"},
+      {no: 49, department: "法務室", name: "尤馨慧", title: "專案副理"},
+      {no: 50, department: "人力發展課", name: "張君妮", title: "課長"}
+    ];
+
+    let remainingStudents = [...students];
+    let drawnStudents = [];
+    let isDrawing = false;
+
+    function showStudent(student) {
+      const number = document.getElementById("number");
+      const name = document.getElementById("name");
+
+      number.innerText = student.no;
+      name.innerText = student.name;
+      document.getElementById("department").innerText = "部門單位：" + student.department;
+      document.getElementById("title").innerText = "職稱：" + student.title;
+
+      number.classList.remove("jump");
+      void number.offsetWidth;
+      number.classList.add("jump");
+    }
+
+    function drawStudent() {
+      if (isDrawing) return;
+
+      if (remainingStudents.length === 0) {
+        alert("所有學員都已經抽完！");
+        return;
+      }
+
+      isDrawing = true;
+
+      const drawBtn = document.getElementById("drawBtn");
+      const card = document.getElementById("card");
+      const status = document.getElementById("status");
+      const name = document.getElementById("name");
+
+      drawBtn.disabled = true;
+      card.classList.add("rolling");
+      name.classList.remove("winner");
+      status.innerText = "抽取中...";
+
+      let speed = 60;
+      let times = 0;
+      const totalTimes = 28;
+
+      const finalIndex = Math.floor(Math.random() * remainingStudents.length);
+      const finalStudent = remainingStudents[finalIndex];
+
+      const rolling = setInterval(() => {
+        const randomIndex = Math.floor(Math.random() * remainingStudents.length);
+        const tempStudent = remainingStudents[randomIndex];
+
+        showStudent(tempStudent);
+
+        times++;
+
+        if (times >= totalTimes) {
+          clearInterval(rolling);
+
+          setTimeout(() => {
+            remainingStudents.splice(finalIndex, 1);
+            drawnStudents.push(finalStudent);
+
+            showStudent(finalStudent);
+
+            status.innerText = "本次抽中";
+            name.classList.add("winner");
+            card.classList.remove("rolling");
+
+            updateCount();
+            updateHistory();
+
+            drawBtn.disabled = false;
+            isDrawing = false;
+          }, 350);
+        }
+      }, speed);
+    }
+
+    function updateCount() {
+      document.getElementById("count").innerText =
+        `共 ${students.length} 位，已抽 ${drawnStudents.length} 位，剩餘 ${remainingStudents.length} 位`;
+    }
+
+    function updateHistory() {
+      const historyList = document.getElementById("historyList");
+      historyList.innerHTML = "";
+
+      drawnStudents.forEach(student => {
+        const li = document.createElement("li");
+        li.innerText = `${student.no}號｜${student.department}｜${student.name}｜${student.title}`;
+        historyList.appendChild(li);
+      });
+    }
+
+    function resetDraw() {
+      remainingStudents = [...students];
+      drawnStudents = [];
+      isDrawing = false;
+
+      document.getElementById("card").classList.remove("rolling");
+      document.getElementById("status").innerText = "準備抽問";
+      document.getElementById("number").innerText = "?";
+      document.getElementById("name").innerText = "尚未抽取";
+      document.getElementById("name").classList.remove("winner");
+      document.getElementById("department").innerText = "部門單位：";
+      document.getElementById("title").innerText = "職稱：";
+      document.getElementById("historyList").innerHTML = "";
+      document.getElementById("drawBtn").disabled = false;
+
+      updateCount();
+    }
+  </script>
+
+</body>
+</html>
